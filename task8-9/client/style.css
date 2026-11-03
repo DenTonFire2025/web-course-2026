@@ -1,0 +1,424 @@
+/* ===== Переменные темы: светлая по умолчанию, тёмная через data-theme="dark" ===== */
+:root {
+  color-scheme: light;
+  --font-text: "Golos Text", "Segoe UI", Arial, sans-serif;
+  --font-head: "Rubik", "Segoe UI", Arial, sans-serif;
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --text: #22252b;
+  --muted: #6b6f78;
+  --line: #e4e2dc;
+  --field: #faf9f7;
+  --accent: #3d5a80;
+  --accent-text: #ffffff;
+  --income: #2e7d4f;
+  --income-soft: #eaf4ee;
+  --expense: #c0392b;
+  --expense-soft: #fbeceb;
+  --radius: 12px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16181c;
+  --surface: #1f2228;
+  --text: #e8e9ec;
+  --muted: #9a9ea8;
+  --line: #2f333b;
+  --field: #191b20;
+  --accent: #8fb3e0;
+  --accent-text: #11161f;
+  --income: #5fcf8d;
+  --income-soft: #1b2e23;
+  --expense: #f08376;
+  --expense-soft: #35201e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+h1,
+h2 {
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+
+/* ===== Шапка ===== */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 16px;
+}
+
+.header__title {
+  margin: 0;
+  font-size: 1.75rem;
+  letter-spacing: -0.01em;
+}
+
+.header__subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ===== Страница: полоса сводки сверху, ниже две колонки ===== */
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+}
+
+.page__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.page__side {
+  display: grid;
+  gap: 20px;
+}
+
+/* на высоком экране формы «прилипают» и остаются на виду при прокрутке длинного списка;
+   на низком не прилипают, иначе нижняя форма не поместилась бы по высоте */
+@media (min-width: 901px) and (min-height: 780px) {
+  .page__side {
+    position: sticky;
+    top: 20px;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card__title {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+
+/* ===== Сводка: одна карточка, разделённая на три части ===== */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.summary__item {
+  display: grid;
+  gap: 2px;
+  padding: 18px 22px;
+}
+
+.summary__item + .summary__item {
+  border-left: 1px solid var(--line);
+}
+
+.summary__label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.summary__value {
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary__item--income .summary__value {
+  color: var(--income);
+}
+
+.summary__item--expense .summary__value {
+  color: var(--expense);
+}
+
+/* ===== Поля и формы ===== */
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.form__row {
+  display: grid;
+  /* minmax(0, 1fr), а не 1fr: иначе поле даты не сжимается и вылезает за карточку */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.form__row--end {
+  align-items: end;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field__label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.field__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.field__input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.form__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.form__error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--expense-soft);
+  color: var(--expense);
+  font-size: 0.9rem;
+}
+
+/* Фильтры — строка над списком */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+#filters-error {
+  margin-top: 12px;
+}
+
+/* ===== Кнопки ===== */
+.button {
+  min-height: 40px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.button:hover {
+  filter: brightness(1.08);
+}
+
+.button--ghost {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.button--link {
+  min-height: auto;
+  padding: 0;
+  color: var(--accent);
+  background: none;
+  border: none;
+  font-weight: 500;
+}
+
+.button--small {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.button--danger {
+  color: var(--expense);
+}
+
+/* ===== Список операций: строки как в таблице ===== */
+.transactions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transaction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 4px 12px 14px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+
+/* цветная метка слева: доход — зелёная, расход — красная */
+.transaction::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 2px;
+}
+
+.transaction--income::before {
+  background: var(--income);
+}
+
+.transaction--expense::before {
+  background: var(--expense);
+}
+
+.transaction:last-child {
+  border-bottom: none;
+}
+
+.transaction__info {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.transaction__meta,
+.transaction__comment {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.transaction__amount {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.transaction--income .transaction__amount {
+  color: var(--income);
+}
+
+.transaction--expense .transaction__amount {
+  color: var(--expense);
+}
+
+.transaction__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.transactions__empty {
+  margin: 16px 0 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ===== Всплывающее сообщение ===== */
+.notice {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: 10;
+  max-width: min(520px, calc(100% - 32px));
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 500;
+  transform: translateX(-50%);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+.notice--error {
+  background: var(--expense);
+  color: #ffffff;
+}
+
+.notice--success {
+  background: var(--income);
+  color: #ffffff;
+}
+
+/* атрибут hidden должен скрывать элемент даже при display: grid/flex */
+[hidden] {
+  display: none !important;
+}
+
+/* ===== Адаптив: на узком экране одна колонка, формы над списком ===== */
+@media (max-width: 900px) {
+  .page__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .page__side {
+    position: static;
+    order: -1;
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .summary__item + .summary__item {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .transaction {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .transaction__actions {
+    grid-column: 1 / -1;
+  }
+}
