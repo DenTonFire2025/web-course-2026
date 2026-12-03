@@ -24,3 +24,22 @@ export function getStats(todos) {
   const completed = todos.filter((todo) => todo.completed).length;
   return { total: todos.length, active: todos.length - completed, completed };
 }
+
+/** Только те задачи из incoming, id которых ещё нет в existing. */
+export function onlyNew(existing, incoming) {
+  const ids = new Set(existing.map((todo) => todo.id));
+  return incoming.filter((todo) => !ids.has(todo.id));
+}
+
+/**
+ * После повторной загрузки с сервера оставляет старые объекты для задач,
+ * которые не изменились, чтобы React.memo не перерисовывал их.
+ */
+export function reuseUnchanged(prev, next) {
+  const byId = new Map(prev.map((todo) => [todo.id, todo]));
+  return next.map((todo) => {
+    const old = byId.get(todo.id);
+    const same = old && old.text === todo.text && old.completed === todo.completed;
+    return same ? old : todo;
+  });
+}

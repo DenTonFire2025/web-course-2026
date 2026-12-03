@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 /**
  * @param {Object} props
  * @param {number} props.total
@@ -12,4 +14,4 @@ function Stats({ total, active, completed }) {
   );
 }
 
-export default Stats;
+export default memo(Stats);

@@ -1,0 +1,18 @@
+{
+  "todos": [
+    {
+      "id": "demo-1",
+      "text": "Сдать лабораторную по вебу",
+      "completed": false,
+      "createdAt": 1764547200000,
+      "sortText": "сдать лабораторную по вебу"
+    },
+    {
+      "id": "demo-2",
+      "text": "Купить продукты",
+      "completed": true,
+      "createdAt": 1764633600000,
+      "sortText": "купить продукты"
+    }
+  ]
+}

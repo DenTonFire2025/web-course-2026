@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { FILTERS } from '../model/filters.js';
 
 /**
@@ -22,4 +23,4 @@ function Filters({ value, onChange }) {
   );
 }
 
-export default Filters;
+export default memo(Filters);

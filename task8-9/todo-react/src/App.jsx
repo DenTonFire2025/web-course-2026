@@ -1,40 +1,49 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import TodoForm from './components/TodoForm.jsx';
 import Filters from './components/Filters.jsx';
+import SortSelect from './components/SortSelect.jsx';
+import SourceSelect from './components/SourceSelect.jsx';
+import ImportButton from './components/ImportButton.jsx';
 import Stats from './components/Stats.jsx';
 import TodoList from './components/TodoList.jsx';
-import { createTodo, getStats } from './model/todoModel.js';
+import { useLocalTodos } from './hooks/useLocalTodos.js';
+import { useServerTodos } from './hooks/useServerTodos.js';
+import { getStats } from './model/todoModel.js';
 import { applyFilter } from './model/filters.js';
+import { sortTodos } from './model/sorts.js';
 import './App.css';
 
 export default function App() {
-  const [todos, setTodos] = useState([]);
+  const [source, setSource] = useState('local');
   const [filterId, setFilterId] = useState('all');
+  const [sortId, setSortId] = useState('date-desc');
+  const isServer = source === 'server';
 
-  function addTodo(text, completed) {
-    const todo = createTodo(text, completed);
-    setTodos((prev) => [...prev, todo]);
-  }
+  const local = useLocalTodos();
+  const server = useServerTodos(isServer, filterId, sortId);
+  const { addTodo, toggleTodo, deleteTodo, importTodos } = isServer ? server : local;
 
-  function toggleTodo(id, completed) {
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? { ...todo, completed } : todo)),
-    );
-  }
+  // Пересчитывается только при изменении задач, фильтра или сортировки.
+  const localVisible = useMemo(
+    () => sortTodos(applyFilter(local.todos, filterId), sortId),
+    [local.todos, filterId, sortId],
+  );
+  const visibleTodos = isServer ? server.todos : localVisible;
 
-  function deleteTodo(id) {
-    setTodos((prev) => prev.filter((todo) => todo.id !== id));
-  }
-
-  // Производные данные не храним в state, а вычисляем из todos.
-  const visibleTodos = applyFilter(todos, filterId);
-  const { total, active, completed } = getStats(todos);
+  const allTodos = isServer ? server.allTodos : local.todos;
+  const { total, active, completed } = useMemo(() => getStats(allTodos), [allTodos]);
 
   return (
     <main className="app">
       <h1>Список задач</h1>
       <TodoForm onAdd={addTodo} />
       <Filters value={filterId} onChange={setFilterId} />
+      <div className="toolbar">
+        <SortSelect value={sortId} onChange={setSortId} />
+        <SourceSelect value={source} onChange={setSource} />
+        <ImportButton onImport={importTodos} />
+      </div>
+      {isServer && server.error && <p className="error" role="alert">{server.error}</p>}
       <Stats total={total} active={active} completed={completed} />
       <TodoList todos={visibleTodos} onToggle={toggleTodo} onDelete={deleteTodo} />
     </main>

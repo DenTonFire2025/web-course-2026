@@ -1,3 +1,3 @@
 # Лабораторная 8–9: Todo-list на React
-Сделано (часть 1): компоненты App, TodoForm, Filters, Stats, TodoList, TodoItem; добавление, отметка, удаление, фильтры.
-Запуск: `cd todo-react`, `npm install`, `npm run dev`, открыть http://localhost:5173
+Компоненты и хуки, фильтры, сортировки, сохранение в localStorage, мемоизация; опционально json-server и импорт из jsonplaceholder.
+Запуск: `cd todo-react`, `npm install`, `npm run dev` (http://localhost:5173); для режима json-server во втором терминале `npm run server`.

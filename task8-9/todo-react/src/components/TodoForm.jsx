@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { validateText } from '../model/todoModel.js';
 
 /**
@@ -48,4 +48,4 @@ function TodoForm({ onAdd }) {
   );
 }
 
-export default TodoForm;
+export default memo(TodoForm);

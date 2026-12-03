@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 /**
  * Одна задача. Своего состояния не имеет: всё приходит через props,
  * а изменения делает App через переданные функции.
@@ -23,4 +25,4 @@ function TodoItem({ todo, onToggle, onDelete }) {
   );
 }
 
-export default TodoItem;
+export default memo(TodoItem);
