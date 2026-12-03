@@ -1,15 +1,15 @@
 import { memo } from 'react';
-import { FILTERS } from '../model/filters.js';
 
 /**
  * @param {Object} props
+ * @param {{id: string, label: string}[]} props.options список фильтров
  * @param {string} props.value id выбранного фильтра
  * @param {(filterId: string) => void} props.onChange
  */
-function Filters({ value, onChange }) {
+function Filters({ options, value, onChange }) {
   return (
     <div className="filters">
-      {FILTERS.map((filter) => (
+      {options.map((filter) => (
         <button
           key={filter.id}
           type="button"

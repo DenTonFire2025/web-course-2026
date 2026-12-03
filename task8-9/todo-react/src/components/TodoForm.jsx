@@ -1,5 +1,4 @@
 import { memo, useState } from 'react';
-import { validateText } from '../model/todoModel.js';
 
 /**
  * Форма добавления задачи. Текст, тип и ошибка нужны только здесь,
@@ -7,8 +6,9 @@ import { validateText } from '../model/todoModel.js';
  *
  * @param {Object} props
  * @param {(text: string, completed: boolean) => void} props.onAdd
+ * @param {(text: string) => string} props.validate возвращает текст ошибки или ''
  */
-function TodoForm({ onAdd }) {
+function TodoForm({ onAdd, validate }) {
   const [text, setText] = useState('');
   const [type, setType] = useState('active');
   const [error, setError] = useState('');
@@ -16,7 +16,7 @@ function TodoForm({ onAdd }) {
   // Отправка формы срабатывает и по кнопке, и по Enter в поле ввода.
   function handleSubmit(event) {
     event.preventDefault();
-    const message = validateText(text);
+    const message = validate(text);
     setError(message);
     if (message) return;
 

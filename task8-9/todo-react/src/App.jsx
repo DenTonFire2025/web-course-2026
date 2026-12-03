@@ -8,9 +8,10 @@ import Stats from './components/Stats.jsx';
 import TodoList from './components/TodoList.jsx';
 import { useLocalTodos } from './hooks/useLocalTodos.js';
 import { useServerTodos } from './hooks/useServerTodos.js';
-import { getStats } from './model/todoModel.js';
-import { applyFilter } from './model/filters.js';
-import { sortTodos } from './model/sorts.js';
+import { useImport } from './hooks/useImport.js';
+import { getStats, validateText } from './model/todoModel.js';
+import { FILTERS, applyFilter } from './model/filters.js';
+import { SORTS, sortTodos } from './model/sorts.js';
 import './App.css';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
   const local = useLocalTodos();
   const server = useServerTodos(isServer, filterId, sortId);
   const { addTodo, toggleTodo, deleteTodo, importTodos } = isServer ? server : local;
+  const { loading, error: importError, loadExamples } = useImport(importTodos);
 
   // Пересчитывается только при изменении задач, фильтра или сортировки.
   const localVisible = useMemo(
@@ -36,12 +38,12 @@ export default function App() {
   return (
     <main className="app">
       <h1>Список задач</h1>
-      <TodoForm onAdd={addTodo} />
-      <Filters value={filterId} onChange={setFilterId} />
+      <TodoForm onAdd={addTodo} validate={validateText} />
+      <Filters options={FILTERS} value={filterId} onChange={setFilterId} />
       <div className="toolbar">
-        <SortSelect value={sortId} onChange={setSortId} />
+        <SortSelect options={SORTS} value={sortId} onChange={setSortId} />
         <SourceSelect value={source} onChange={setSource} />
-        <ImportButton onImport={importTodos} />
+        <ImportButton loading={loading} error={importError} onImport={loadExamples} />
       </div>
       {isServer && server.error && <p className="error" role="alert">{server.error}</p>}
       <Stats total={total} active={active} completed={completed} />
