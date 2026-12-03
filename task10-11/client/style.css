@@ -422,3 +422,10 @@ h2 {
     grid-column: 1 / -1;
   }
 }
+
+.highlight {
+  background: #ffe066;
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
