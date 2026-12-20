@@ -2,8 +2,8 @@
 
 Проект `zen-money-next`: учёт доходов и расходов на Next.js (App Router, JavaScript). Бэкенд из лабораторной 10–11 (Express + SQLite) перенесён внутрь Next.js как **Route Handlers** в `app/api/`, база — та же SQLite через `better-sqlite3`.
 
-- Деплой: <https://ВСТАВИТЬ-ССЫЛКУ.vercel.app>
-- Репозиторий: <https://github.com/ВАШ-НИК/web-course-2026/tree/main/task12-13>
+- Деплой: <https://zen-money-next-alpha.vercel.app>
+- Репозиторий: <https://github.com/DenTonFire2025/web-course-2026/tree/main/task12-13>
 
 ## Запуск локально
 
