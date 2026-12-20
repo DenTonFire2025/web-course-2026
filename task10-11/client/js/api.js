@@ -1,78 +1,84 @@
-// api.js — все запросы к серверу (fetch + async/await + try/catch).
-// Модуль ничего не знает о DOM: только отправляет запросы и возвращает данные
-// или бросает Error с понятным текстом, который контроллер покажет пользователю.
+// api.js — МОДЕЛЬ (слой данных): все запросы к серверу собраны здесь.
+// Остальные модули не знают ни адреса сервера, ни формата ответов — только вызывают эти функции.
 
-/**
- * @param {string} baseUrl адрес сервера, например http://localhost:3001
- */
-export function createApi(baseUrl) {
-  /** Общая функция запроса: сеть → JSON → проверка статуса */
-  async function request(path, method = 'GET', body = undefined) {
-    const options = { method };
-    if (body !== undefined) {
-      options.headers = { 'Content-Type': 'application/json' };
-      options.body = JSON.stringify(body);
-    }
+const API_URL = 'http://localhost:3001';
 
-    let response;
-    try {
-      response = await fetch(`${baseUrl}${path}`, options);
-    } catch {
-      // fetch падает, только если сервер вообще не ответил (не запущен, нет сети)
-      throw new Error('Сервер недоступен. Запустите его: npm start в папке task8-9/server');
-    }
-
-    let data = null;
-    try {
-      data = await response.json();
-    } catch {
-      data = null; // ответ без JSON — разберёмся по статусу ниже
-    }
-
-    // 400 / 404 / 409 / 500 — сервер присылает { error: "..." }
-    if (!response.ok) {
-      const message = data && data.error ? data.error : 'Неизвестная ошибка';
-      throw new Error(`${message} (код ${response.status})`);
-    }
-    return data;
-  }
-
-  /** { type: 'expense', from: '' } → "?type=expense" (пустые значения не отправляем) */
-  function toQueryString(filters) {
-    const params = new URLSearchParams();
-    Object.entries(filters).forEach(([key, value]) => {
-      if (value !== '' && value !== null && value !== undefined) {
-        params.append(key, value);
-      }
+// Общая обёртка над fetch: проверяет response.ok и превращает ответ сервера { error } в Error.
+async function request(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(API_URL + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
     });
-    const query = params.toString();
-    return query ? `?${query}` : '';
+  } catch (networkError) {
+    // fetch падает сюда, если сервер не запущен или нет сети
+    throw new Error('Сервер недоступен. Проверьте, что он запущен командой npm start (порт 3001).');
   }
 
-  return {
-    async getCategories() {
-      return request('/categories');
-    },
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = data && data.error ? data.error : `Ошибка сервера (${response.status})`;
+    throw new Error(`${message} [HTTP ${response.status}]`);
+  }
+  return data;
+}
 
-    async createCategory(category) {
-      return request('/categories', 'POST', category);
-    },
+// Превращает объект фильтров в строку ?type=expense&from=... (пустые значения пропускаются)
+function toQueryString(filters) {
+  const params = new URLSearchParams();
+  Object.entries(filters)
+    .filter(([, value]) => value !== '' && value !== null && value !== undefined)
+    .forEach(([key, value]) => params.append(key, value));
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
 
-    // Фильтрация выполняется на сервере (SQL WHERE) — мы только передаём параметры
-    async getTransactions(filters = {}) {
-      return request(`/transactions${toQueryString(filters)}`);
-    },
+export async function getCategories() {
+  try {
+    return await request('/categories');
+  } catch (err) {
+    throw new Error(`Не удалось загрузить категории: ${err.message}`);
+  }
+}
 
-    async createTransaction(transaction) {
-      return request('/transactions', 'POST', transaction);
-    },
+export async function createCategory(category) {
+  try {
+    return await request('/categories', { method: 'POST', body: JSON.stringify(category) });
+  } catch (err) {
+    throw new Error(`Не удалось создать категорию: ${err.message}`);
+  }
+}
 
-    async updateTransaction(id, transaction) {
-      return request(`/transactions/${id}`, 'PUT', transaction);
-    },
+// Фильтры уходят на сервер параметрами GET-запроса — фильтрует SQL, а не клиент
+export async function getTransactions(filters = {}) {
+  try {
+    return await request('/transactions' + toQueryString(filters));
+  } catch (err) {
+    throw new Error(`Не удалось загрузить операции: ${err.message}`);
+  }
+}
 
-    async deleteTransaction(id) {
-      return request(`/transactions/${id}`, 'DELETE');
-    },
-  };
+export async function createTransaction(transaction) {
+  try {
+    return await request('/transactions', { method: 'POST', body: JSON.stringify(transaction) });
+  } catch (err) {
+    throw new Error(`Не удалось добавить операцию: ${err.message}`);
+  }
+}
+
+export async function updateTransaction(id, transaction) {
+  try {
+    return await request(`/transactions/${id}`, { method: 'PUT', body: JSON.stringify(transaction) });
+  } catch (err) {
+    throw new Error(`Не удалось сохранить изменения: ${err.message}`);
+  }
+}
+
+export async function deleteTransaction(id) {
+  try {
+    return await request(`/transactions/${id}`, { method: 'DELETE' });
+  } catch (err) {
+    throw new Error(`Не удалось удалить операцию: ${err.message}`);
+  }
 }

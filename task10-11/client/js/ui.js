@@ -1,280 +1,220 @@
-// ui.js — View: работа с DOM. Находит элементы, отрисовывает данные,
-// считывает введённые значения и сообщает контроллеру о действиях пользователя.
-// Запросов к серверу и хранения данных здесь нет.
+// ui.js — ПРЕДСТАВЛЕНИЕ: только работа с DOM (отрисовка и чтение форм).
+// Здесь нет запросов к серверу и нет хранения состояния — данные приходят аргументами.
 
-function formatMoney(value) {
-  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'BYN' }).format(value);
+const TYPE_LABELS = { income: 'Доход', expense: 'Расход' };
+
+// Все нужные элементы ищем один раз и возвращаем объектом (вместо глобальных переменных)
+export function getElements() {
+  const byId = (id) => document.getElementById(id);
+  return {
+    message: byId('message'),
+    themeToggle: byId('theme-toggle'),
+    summary: { income: byId('sum-income'), expense: byId('sum-expense'), balance: byId('sum-balance') },
+    form: byId('transaction-form'),
+    formTitle: byId('form-title'),
+    formError: byId('form-error'),
+    submitBtn: byId('submit-btn'),
+    cancelBtn: byId('cancel-edit-btn'),
+    typeSelect: byId('tx-type'),
+    categorySelect: byId('tx-category'),
+    categoryForm: byId('category-form'),
+    categoryError: byId('category-error'),
+    filtersForm: byId('filters-form'),
+    filterCategory: byId('filter-category'),
+    resetFiltersBtn: byId('reset-filters'),
+    list: byId('transactions-body'),
+    emptyMessage: byId('empty-message'),
+  };
 }
 
-/** 2026-10-20 → 20.10.2026 */
+export function formatMoney(value) {
+  return value.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' BYN';
+}
+
 function formatDate(isoDate) {
   const [year, month, day] = isoDate.split('-');
   return `${day}.${month}.${year}`;
 }
 
-/** Сегодняшняя дата в формате ГГГГ-ММ-ДД по местному времени */
-function getTodayIso() {
+export function todayISO() {
   const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset()); // локальная дата, а не UTC
+  return now.toISOString().slice(0, 10);
 }
 
-/** Создаёт элемент; текст вставляется через textContent — это защита от XSS */
-function createElement(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
+// ---------- сообщения ----------
+
+export function showMessage(elements, text, kind = 'error') {
+  elements.message.textContent = text;
+  elements.message.className = `message message--${kind}`;
+  elements.message.hidden = false;
 }
+
+export function hideMessage(elements) {
+  elements.message.hidden = true;
+}
+
+export function showFieldError(element, text) {
+  element.textContent = text;
+  element.hidden = !text;
+}
+
+// ---------- тема ----------
+
+export function applyTheme(elements, theme) {
+  document.body.classList.toggle('dark', theme === 'dark');
+  elements.themeToggle.textContent = theme === 'dark' ? '☀️ Светлая тема' : '🌙 Тёмная тема';
+}
+
+// ---------- категории ----------
 
 function createOption(value, text) {
-  const option = createElement('option', '', text);
-  option.value = String(value);
+  const option = document.createElement('option');
+  option.value = value;
+  option.textContent = text;
   return option;
 }
 
-/** Выставляет значение в <select>; если такого варианта нет — выбирает первый */
-function selectValue(select, value) {
-  select.value = String(value);
-  // если варианта с таким value нет, браузер оставляет select вообще без выбора (-1)
-  if (select.selectedIndex === -1) select.selectedIndex = 0;
+// Выпадающий список категорий в форме: только категории выбранного типа
+export function renderCategoryOptions(elements, categories, type, selectedId = '') {
+  const options = categories
+    .filter((category) => category.type === type)
+    .map((category) => createOption(category.id, category.name));
+  elements.categorySelect.replaceChildren(createOption('', '— выберите категорию —'), ...options);
+  elements.categorySelect.value = String(selectedId);
 }
 
-export function createView(root) {
-  const el = {
-    html: root.documentElement,
-    themeToggle: root.getElementById('theme-toggle'),
-    notice: root.getElementById('notice'),
-    form: root.getElementById('transaction-form'),
-    formTitle: root.getElementById('form-title'),
-    formError: root.getElementById('transaction-error'),
-    submitButton: root.getElementById('transaction-submit'),
-    cancelEdit: root.getElementById('cancel-edit'),
-    categoryForm: root.getElementById('category-form'),
-    categoryError: root.getElementById('category-error'),
-    filtersForm: root.getElementById('filters-form'),
-    filtersError: root.getElementById('filters-error'),
-    filtersReset: root.getElementById('filters-reset'),
-    list: root.getElementById('transactions-list'),
-    empty: root.getElementById('transactions-empty'),
-    income: root.getElementById('summary-income'),
-    expense: root.getElementById('summary-expense'),
-    balance: root.getElementById('summary-balance'),
-  };
-  const fields = el.form.elements;
-  const filterFields = el.filtersForm.elements;
-  const timers = { notice: null }; // таймер скрытия уведомления — внутри View, не глобально
+// Список категорий в фильтре: все категории, сгруппированные по типу
+export function renderFilterCategories(elements, categories, selectedId = '') {
+  const groups = ['income', 'expense'].map((type) => {
+    const group = document.createElement('optgroup');
+    group.label = TYPE_LABELS[type] + 'ы';
+    group.append(...categories.filter((c) => c.type === type).map((c) => createOption(c.id, c.name)));
+    return group;
+  });
+  elements.filterCategory.replaceChildren(createOption('', 'Все категории'), ...groups);
+  elements.filterCategory.value = String(selectedId);
+}
 
-  function showError(target, message) {
-    target.textContent = message;
-    target.hidden = !message;
-  }
+// ---------- список операций ----------
 
-  function createTransactionItem(transaction) {
-    const item = createElement('li', `transaction transaction--${transaction.type}`);
+function createCell(text, className) {
+  const cell = document.createElement('td');
+  cell.textContent = text;
+  if (className) cell.className = className;
+  return cell;
+}
 
-    const info = createElement('div', 'transaction__info');
-    info.append(
-      createElement('strong', '', transaction.category_name),
-      createElement('p', 'transaction__meta', formatDate(transaction.date)),
-    );
-    if (transaction.comment) {
-      info.append(createElement('p', 'transaction__comment', transaction.comment));
-    }
+function createActionButton(text, action, id) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  button.className = `btn btn--small btn--${action}`;
+  button.dataset.action = action; // по data-атрибутам контроллер понимает, что нажато
+  button.dataset.id = id;
+  return button;
+}
 
-    const sign = transaction.type === 'income' ? '+' : '−';
-    const amount = createElement('span', 'transaction__amount', `${sign}${formatMoney(transaction.amount)}`);
+function createTransactionRow(transaction) {
+  const row = document.createElement('tr');
+  row.className = `row row--${transaction.type}`; // доход — зелёный, расход — красный (см. style.css)
+  const sign = transaction.type === 'income' ? '+' : '−';
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.append(
+    createActionButton('Изменить', 'edit', transaction.id),
+    createActionButton('Удалить', 'delete', transaction.id)
+  );
+  const actionsCell = document.createElement('td');
+  actionsCell.append(actions);
+  row.append(
+    createCell(formatDate(transaction.date)),
+    createCell(`${TYPE_LABELS[transaction.type]} · ${transaction.category_name}`),
+    createCell(transaction.comment || '—', 'comment'),
+    createCell(`${sign}${formatMoney(transaction.amount)}`, 'amount'),
+    actionsCell
+  );
+  return row;
+}
 
-    const actions = createElement('div', 'transaction__actions');
-    const editButton = createElement('button', 'button button--ghost button--small', 'Изменить');
-    const deleteButton = createElement('button', 'button button--ghost button--small button--danger', 'Удалить');
-    [[editButton, 'edit'], [deleteButton, 'delete']].forEach(([button, action]) => {
-      button.type = 'button';
-      button.dataset.action = action;
-      button.dataset.id = String(transaction.id);
-    });
-    actions.append(editButton, deleteButton);
+export function renderTransactions(elements, transactions) {
+  elements.list.replaceChildren(...transactions.map(createTransactionRow));
+  elements.emptyMessage.hidden = transactions.length > 0;
+}
 
-    item.append(info, amount, actions);
-    return item;
-  }
+export function renderSummary(elements, summary) {
+  elements.summary.income.textContent = formatMoney(summary.income);
+  elements.summary.expense.textContent = formatMoney(summary.expense);
+  elements.summary.balance.textContent = formatMoney(summary.balance);
+  elements.summary.balance.classList.toggle('negative', summary.balance < 0);
+}
 
-  function renderFormCategories(categories) {
-    const select = fields.category_id;
-    const current = select.value;
-    if (categories.length === 0) {
-      select.replaceChildren(createOption('', 'Нет категорий этого типа'));
-      return;
-    }
-    select.replaceChildren(...categories.map((category) => createOption(category.id, category.name)));
-    selectValue(select, current);
-  }
+// ---------- форма операции ----------
 
-  function getFilters() {
-    return {
-      category_id: filterFields.category_id.value,
-      type: filterFields.type.value,
-      from: filterFields.from.value,
-      to: filterFields.to.value,
-    };
-  }
-
-  function getTransactionFormData() {
-    return {
-      amount: fields.amount.value.trim(),
-      type: fields.type.value,
-      category_id: fields.category_id.value,
-      date: fields.date.value,
-      comment: fields.comment.value.trim(),
-    };
-  }
-
+export function readTransactionForm(elements) {
+  const data = new FormData(elements.form);
   return {
-    applyTheme(theme) {
-      el.html.dataset.theme = theme;
-      el.themeToggle.textContent = theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
-    },
-
-    showNotice(message, kind = 'error') {
-      clearTimeout(timers.notice);
-      el.notice.textContent = message;
-      el.notice.className = `notice notice--${kind}`;
-      el.notice.hidden = false;
-      timers.notice = setTimeout(() => { el.notice.hidden = true; }, kind === 'error' ? 6000 : 3000);
-    },
-
-    renderFormCategories,
-
-    /** Список категорий в фильтре: «Все» + группы доходов и расходов */
-    renderFilterCategories(grouped) {
-      const select = filterFields.category_id;
-      const current = select.value;
-      const options = [createOption('', 'Все категории')];
-      [['Доходы', grouped.income], ['Расходы', grouped.expense]].forEach(([label, categories]) => {
-        if (categories.length === 0) return;
-        const group = createElement('optgroup');
-        group.label = label;
-        group.append(...categories.map((category) => createOption(category.id, category.name)));
-        options.push(group);
-      });
-      select.replaceChildren(...options);
-      selectValue(select, current);
-    },
-
-    renderTransactions(transactions) {
-      el.list.replaceChildren(...transactions.map(createTransactionItem));
-      el.empty.hidden = transactions.length > 0;
-    },
-
-    renderSummary(summary) {
-      el.income.textContent = formatMoney(summary.income);
-      el.expense.textContent = formatMoney(summary.expense);
-      el.balance.textContent = formatMoney(summary.balance);
-    },
-
-    getFormType() {
-      return fields.type.value;
-    },
-
-    fillTransactionForm(transaction, categoriesOfType) {
-      fields.amount.value = String(transaction.amount);
-      fields.type.value = transaction.type;
-      renderFormCategories(categoriesOfType);
-      selectValue(fields.category_id, transaction.category_id);
-      fields.date.value = transaction.date;
-      fields.comment.value = transaction.comment ?? '';
-      el.formTitle.textContent = 'Редактирование операции';
-      el.submitButton.textContent = 'Сохранить';
-      el.cancelEdit.hidden = false;
-      el.form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      fields.amount.focus();
-    },
-
-    resetTransactionForm() {
-      el.form.reset();
-      fields.date.value = getTodayIso();
-      el.formTitle.textContent = 'Новая операция';
-      el.submitButton.textContent = 'Добавить';
-      el.cancelEdit.hidden = true;
-      showError(el.formError, '');
-    },
-
-    showFormError(message) {
-      showError(el.formError, message);
-    },
-
-    resetCategoryForm() {
-      el.categoryForm.reset();
-      showError(el.categoryError, '');
-    },
-
-    showCategoryError(message) {
-      showError(el.categoryError, message);
-    },
-
-    getFilters,
-
-    setFilters(filters) {
-      selectValue(filterFields.category_id, filters.category_id ?? '');
-      selectValue(filterFields.type, filters.type ?? '');
-      filterFields.from.value = filters.from ?? '';
-      filterFields.to.value = filters.to ?? '';
-    },
-
-    showFiltersError(message) {
-      showError(el.filtersError, message);
-    },
-
-    confirmDelete(transaction) {
-      return window.confirm(`Удалить операцию «${transaction.category_name}» на ${formatMoney(transaction.amount)}?`);
-    },
-
-    // ===== Подписка на действия пользователя: View только сообщает, Controller решает =====
-    bindThemeToggle(handler) {
-      el.themeToggle.addEventListener('click', handler);
-    },
-
-    bindTransactionSubmit(handler) {
-      el.form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        handler(getTransactionFormData());
-      });
-    },
-
-    bindTypeChange(handler) {
-      fields.type.addEventListener('change', () => handler(fields.type.value));
-    },
-
-    bindCancelEdit(handler) {
-      el.cancelEdit.addEventListener('click', handler);
-    },
-
-    // Делегирование событий: один обработчик на весь список вместо обработчика на каждую кнопку
-    bindListActions(onEdit, onDelete) {
-      el.list.addEventListener('click', (event) => {
-        const button = event.target.closest('button[data-action]');
-        if (!button) return;
-        const id = Number(button.dataset.id);
-        if (button.dataset.action === 'edit') onEdit(id);
-        if (button.dataset.action === 'delete') onDelete(id);
-      });
-    },
-
-    bindCategorySubmit(handler) {
-      el.categoryForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const data = el.categoryForm.elements;
-        handler({ name: data.name.value.trim(), type: data.type.value });
-      });
-    },
-
-    bindFiltersChange(handler) {
-      el.filtersForm.addEventListener('change', () => handler(getFilters()));
-    },
-
-    bindFiltersReset(handler) {
-      el.filtersReset.addEventListener('click', handler);
-    },
+    amount: data.get('amount').trim(),
+    type: data.get('type'),
+    category_id: data.get('category_id'),
+    date: data.get('date'),
+    comment: data.get('comment').trim(),
   };
+}
+
+export function fillTransactionForm(elements, categories, transaction) {
+  const form = elements.form;
+  form.elements.amount.value = transaction.amount;
+  form.elements.type.value = transaction.type;
+  renderCategoryOptions(elements, categories, transaction.type, transaction.category_id);
+  form.elements.date.value = transaction.date;
+  form.elements.comment.value = transaction.comment || '';
+}
+
+export function resetTransactionForm(elements, categories) {
+  elements.form.reset();
+  elements.form.elements.date.value = todayISO();
+  renderCategoryOptions(elements, categories, elements.typeSelect.value);
+  showFieldError(elements.formError, '');
+}
+
+// Переключение заголовка/кнопок формы между режимами «добавление» и «редактирование»
+export function setEditMode(elements, isEditing) {
+  elements.formTitle.textContent = isEditing ? 'Редактирование операции' : 'Новая операция';
+  elements.submitBtn.textContent = isEditing ? 'Сохранить' : 'Добавить';
+  elements.cancelBtn.hidden = !isEditing;
+  elements.form.classList.toggle('form--editing', isEditing);
+}
+
+export function setFormBusy(form, isBusy) {
+  form.querySelectorAll('button, input, select, textarea').forEach((el) => {
+    el.disabled = isBusy;
+  });
+}
+
+// ---------- фильтры ----------
+
+export function readFilters(elements) {
+  const data = new FormData(elements.filtersForm);
+  return {
+    type: data.get('type'),
+    category_id: data.get('category_id'),
+    from: data.get('from'),
+    to: data.get('to'),
+  };
+}
+
+export function fillFilters(elements, filters) {
+  const form = elements.filtersForm;
+  form.elements.type.value = filters.type || '';
+  form.elements.category_id.value = filters.category_id || '';
+  form.elements.from.value = filters.from || '';
+  form.elements.to.value = filters.to || '';
+}
+
+// ---------- форма категории ----------
+
+export function readCategoryForm(elements) {
+  const data = new FormData(elements.categoryForm);
+  return { name: data.get('name').trim(), type: data.get('type') };
 }

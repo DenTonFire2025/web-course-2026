@@ -1,205 +1,129 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zen-Money</title>
-    <!-- пустая иконка: без неё браузер запрашивает favicon.ico и пишет 404 в консоль -->
-    <link rel="icon" href="data:," />
-    <!-- шрифты с поддержкой кириллицы: Golos Text — основной текст, Rubik — заголовки и суммы -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Rubik:wght@500;600&display=swap"
-    />
-    <link rel="stylesheet" href="style.css" />
-    <!-- type="module" — подключаем ES-модули; такой скрипт выполняется после разбора HTML -->
-    <script type="module" src="js/main.js"></script>
-  </head>
-  <body>
-    <header class="header">
-      <div class="header__brand">
-        <h1 class="header__title">Zen-Money</h1>
-        <p class="header__subtitle">учёт доходов и расходов</p>
-      </div>
-      <button type="button" class="button button--ghost" id="theme-toggle">
-        Тёмная тема
-      </button>
-    </header>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zen-Money — учёт доходов и расходов</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <!-- type="module" — подключаем ES-модули; main.js сам импортирует api.js и ui.js -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="header">
+    <h1 class="logo">Zen-Money</h1>
+    <button type="button" id="theme-toggle" class="btn btn--ghost">🌙 Тёмная тема</button>
+  </header>
 
-    <div
-      class="notice"
-      id="notice"
-      role="status"
-      aria-live="polite"
-      hidden
-    ></div>
+  <main class="layout">
+    <p id="message" class="message" role="status" hidden></p>
 
-    <main class="page">
-      <!-- Сводка: одна полоса на всю ширину -->
-      <section class="summary" aria-label="Итоги по выбранным операциям">
-        <div class="summary__item summary__item--income">
-          <span class="summary__label">Доходы</span>
-          <strong class="summary__value" id="summary-income">0</strong>
-        </div>
-        <div class="summary__item summary__item--expense">
-          <span class="summary__label">Расходы</span>
-          <strong class="summary__value" id="summary-expense">0</strong>
-        </div>
-        <div class="summary__item summary__item--balance">
-          <span class="summary__label">Баланс</span>
-          <strong class="summary__value" id="summary-balance">0</strong>
-        </div>
-      </section>
+    <section class="summary" aria-label="Итоговая сводка">
+      <article class="summary__card summary__card--income">
+        <h2>Доходы</h2>
+        <p id="sum-income">0,00 BYN</p>
+      </article>
+      <article class="summary__card summary__card--expense">
+        <h2>Расходы</h2>
+        <p id="sum-expense">0,00 BYN</p>
+      </article>
+      <article class="summary__card summary__card--balance">
+        <h2>Баланс</h2>
+        <p id="sum-balance">0,00 BYN</p>
+      </article>
+      <p class="summary__hint">Сводка считается по операциям, которые сейчас показаны (с учётом фильтра).</p>
+    </section>
 
-      <div class="page__grid">
-        <!-- Левая (широкая) колонка: фильтры и список -->
-        <section class="card page__list" aria-labelledby="list-title">
-          <div class="card__head">
-            <h2 class="card__title" id="list-title">Операции</h2>
-            <button
-              type="button"
-              class="button button--link"
-              id="filters-reset"
-            >
-              Сбросить фильтры
-            </button>
-          </div>
-
-          <form class="filters" id="filters-form" novalidate>
-            <label class="field">
-              <span class="field__label">Категория</span>
-              <select class="field__input" name="category_id"></select>
+    <div class="columns">
+      <aside class="sidebar">
+        <section class="card">
+          <h2 id="form-title">Новая операция</h2>
+          <form id="transaction-form" class="form" novalidate>
+            <label>Сумма
+              <input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00">
             </label>
-            <label class="field">
-              <span class="field__label">Тип</span>
-              <select class="field__input" name="type">
-                <option value="">Все</option>
-                <option value="income">Доходы</option>
-                <option value="expense">Расходы</option>
+            <label>Тип
+              <select name="type" id="tx-type">
+                <option value="expense">Расход</option>
+                <option value="income">Доход</option>
               </select>
             </label>
-            <label class="field">
-              <span class="field__label">С даты</span>
-              <input class="field__input" type="date" name="from" />
+            <label>Категория
+              <select name="category_id" id="tx-category"></select>
             </label>
-            <label class="field">
-              <span class="field__label">По дату</span>
-              <input class="field__input" type="date" name="to" />
+            <label>Дата
+              <input type="date" name="date">
             </label>
+            <label>Комментарий
+              <input type="text" name="comment" maxlength="200" placeholder="необязательно">
+            </label>
+            <p id="form-error" class="field-error" hidden></p>
+            <div class="form__buttons">
+              <button type="submit" id="submit-btn" class="btn">Добавить</button>
+              <button type="button" id="cancel-edit-btn" class="btn btn--ghost" hidden>Отмена</button>
+            </div>
           </form>
-          <p class="form__error" id="filters-error" role="alert" hidden></p>
-
-          <ul class="transactions" id="transactions-list"></ul>
-          <p class="transactions__empty" id="transactions-empty" hidden>
-            Операций не найдено
-          </p>
         </section>
 
-        <!-- Правая (узкая) колонка: формы -->
-        <aside class="page__side">
-          <section class="card" aria-labelledby="form-title">
-            <h2 class="card__title" id="form-title">Новая операция</h2>
-            <!-- novalidate: проверку делаем сами в JS, чтобы показывать понятные сообщения -->
-            <form class="form" id="transaction-form" novalidate>
-              <div class="form__row">
-                <label class="field">
-                  <span class="field__label">Тип</span>
-                  <select class="field__input" name="type">
-                    <option value="expense">Расход</option>
-                    <option value="income">Доход</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span class="field__label">Сумма</span>
-                  <input
-                    class="field__input"
-                    type="number"
-                    name="amount"
-                    min="0.01"
-                    step="0.01"
-                    placeholder="0.00"
-                  />
-                </label>
-              </div>
-              <div class="form__row">
-                <label class="field">
-                  <span class="field__label">Категория</span>
-                  <select class="field__input" name="category_id"></select>
-                </label>
-                <label class="field">
-                  <span class="field__label">Дата</span>
-                  <input class="field__input" type="date" name="date" />
-                </label>
-              </div>
-              <label class="field">
-                <span class="field__label">Комментарий</span>
-                <input
-                  class="field__input"
-                  type="text"
-                  name="comment"
-                  maxlength="255"
-                  placeholder="необязательно"
-                />
-              </label>
-              <p
-                class="form__error"
-                id="transaction-error"
-                role="alert"
-                hidden
-              ></p>
-              <div class="form__actions">
-                <button type="submit" class="button" id="transaction-submit">
-                  Добавить
-                </button>
-                <button
-                  type="button"
-                  class="button button--ghost"
-                  id="cancel-edit"
-                  hidden
-                >
-                  Отмена
-                </button>
-              </div>
-            </form>
-          </section>
+        <section class="card">
+          <h2>Новая категория</h2>
+          <form id="category-form" class="form" novalidate>
+            <label>Название
+              <input type="text" name="name" maxlength="50" placeholder="например, Кафе">
+            </label>
+            <label>Тип
+              <select name="type">
+                <option value="expense">Расход</option>
+                <option value="income">Доход</option>
+              </select>
+            </label>
+            <p id="category-error" class="field-error" hidden></p>
+            <button type="submit" class="btn">Создать категорию</button>
+          </form>
+        </section>
+      </aside>
 
-          <section class="card" aria-labelledby="category-title">
-            <h2 class="card__title" id="category-title">Новая категория</h2>
-            <form class="form" id="category-form" novalidate>
-              <label class="field">
-                <span class="field__label">Название</span>
-                <input
-                  class="field__input"
-                  type="text"
-                  name="name"
-                  maxlength="50"
-                  placeholder="например, Кафе"
-                />
-              </label>
-              <div class="form__row form__row--end">
-                <label class="field">
-                  <span class="field__label">Тип</span>
-                  <select class="field__input" name="type">
-                    <option value="expense">Расход</option>
-                    <option value="income">Доход</option>
-                  </select>
-                </label>
-                <button type="submit" class="button button--ghost">
-                  Создать
-                </button>
-              </div>
-              <p
-                class="form__error"
-                id="category-error"
-                role="alert"
-                hidden
-              ></p>
-            </form>
-          </section>
-        </aside>
-      </div>
-    </main>
-  </body>
+      <section class="card operations">
+        <h2>Операции</h2>
+        <form id="filters-form" class="filters">
+          <label>Тип
+            <select name="type">
+              <option value="">Все</option>
+              <option value="income">Доходы</option>
+              <option value="expense">Расходы</option>
+            </select>
+          </label>
+          <label>Категория
+            <select name="category_id" id="filter-category">
+              <option value="">Все категории</option>
+            </select>
+          </label>
+          <label>С
+            <input type="date" name="from">
+          </label>
+          <label>По
+            <input type="date" name="to">
+          </label>
+          <button type="button" id="reset-filters" class="btn btn--ghost">Сбросить</button>
+        </form>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Категория</th>
+                <th>Комментарий</th>
+                <th>Сумма</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="transactions-body"></tbody>
+          </table>
+        </div>
+        <p id="empty-message" class="empty" hidden>Операций нет — добавьте первую или измените фильтр.</p>
+      </section>
+    </div>
+  </main>
+</body>
 </html>
