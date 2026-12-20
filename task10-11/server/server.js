@@ -1,32 +1,37 @@
-// Точка входа: собирает конфигурацию, открывает базу и запускает HTTP-сервер.
-// Глобальных переменных нет — всё живёт внутри функции main().
-const path = require('node:path');
-const { createDatabase } = require('./src/db/database');
-const { createApp } = require('./src/app');
+// server.js — точка входа: создаёт Express-приложение, подключает middleware и роуты.
+const express = require('express');
+const cors = require('cors');
+const categoriesRouter = require('./routes/categories');
+const transactionsRouter = require('./routes/transactions');
 
-function main() {
-  const config = {
-    port: 3001,
-    dbFile: path.join(__dirname, 'database.sqlite'),
-  };
+const PORT = 3001;
 
-  const db = createDatabase(config.dbFile);
-  const app = createApp({ db });
+function createApp() {
+  const app = express();
 
-  const server = app.listen(config.port, () => {
-    console.log(`Zen-Money API запущен: http://localhost:${config.port}`);
+  app.use(cors()); // разрешаем запросы с фронтенда на другом порту
+  app.use(express.json()); // разбор JSON из тела запроса в req.body
+
+  app.use('/categories', categoriesRouter);
+  app.use('/transactions', transactionsRouter);
+
+  // любой другой адрес — 404 в формате JSON
+  app.use((req, res) => {
+    res.status(404).json({ error: `Маршрут ${req.method} ${req.originalUrl} не найден` });
   });
 
-  // Корректное завершение по Ctrl+C: закрываем сервер и соединение с базой
-  const shutdown = () => {
-    server.close(() => {
-      db.close();
-      console.log('Сервер остановлен');
-      process.exit(0);
-    });
-  };
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  // ошибки, которые не поймали роуты (например, битый JSON в теле запроса)
+  app.use((err, req, res, next) => {
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'Тело запроса — некорректный JSON' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Внутренняя ошибка сервера' });
+  });
+
+  return app;
 }
 
-main();
+createApp().listen(PORT, () => {
+  console.log(`Zen-Money API запущен: http://localhost:${PORT}`);
+});
