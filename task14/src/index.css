@@ -1,0 +1,9 @@
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; color: #1d2330; }
+.app { max-width: 600px; margin: 40px auto; padding: 24px; background: #fff; border-radius: 12px; }
+.todo-form, .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.todo-form input { flex: 1; }
+input, select, button { font: inherit; padding: 8px 10px; }
+.todo-list { list-style: none; padding: 0; }
+.todo-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #dfe3ea; }
+.todo-item.done span { text-decoration: line-through; color: #6b7385; }
